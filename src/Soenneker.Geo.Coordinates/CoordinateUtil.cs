@@ -24,8 +24,7 @@ public static class CoordinateUtil
     /// <returns>true if latitude and longitude are finite and within WGS84 bounds; otherwise, false.</returns>
     public static bool IsValid(double latitude, double longitude)
     {
-        return double.IsFinite(latitude) && double.IsFinite(longitude) && latitude is >= -90D and <= 90D &&
-               longitude is >= -180D and <= 180D;
+        return (Math.Abs(latitude) <= 90D) & (Math.Abs(longitude) <= 180D);
     }
 
     /// <summary>
@@ -152,6 +151,9 @@ public static class CoordinateUtil
     {
         ThrowIfInvalid(from, nameof(from));
         ThrowIfInvalid(to, nameof(to));
+
+        if (from.Latitude == to.Latitude && from.Longitude == to.Longitude)
+            return 0D;
 
         double fromLatitude = ToRadians(from.Latitude);
         double a = GetHaversineValue(fromLatitude, Math.Cos(fromLatitude), from, to);
