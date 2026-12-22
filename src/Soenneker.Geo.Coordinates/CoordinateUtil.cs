@@ -60,7 +60,16 @@ public static class CoordinateUtil
         if (!double.IsFinite(longitude))
             throw new ArgumentOutOfRangeException(nameof(longitude), "Longitude must be finite.");
 
-        longitude = ((longitude + 180D) % 360D + 360D) % 360D - 180D;
+        double shifted = longitude + 180D;
+        if (Math.Abs(shifted) >= 360D)
+            shifted %= 360D;
+
+        // Preserve the rounding of the original shift before wrapping a single turn.
+        double wrapped = shifted + 360D;
+        if (wrapped >= 360D)
+            wrapped -= 360D;
+
+        longitude = wrapped - 180D;
 
         return longitude == -180D ? 180D : longitude;
     }
@@ -203,7 +212,9 @@ public static class CoordinateUtil
         double x = Math.Cos(fromLatitude) * Math.Sin(toLatitude) -
                    Math.Sin(fromLatitude) * Math.Cos(toLatitude) * Math.Cos(deltaLongitude);
 
-        return NormalizeDegrees(ToDegrees(Math.Atan2(y, x)));
+        // Atan2 already bounds the angle to half a turn in either direction.
+        double degrees = ToDegrees(Math.Atan2(y, x));
+        return degrees < 0D ? degrees + 360D : degrees;
     }
 
     /// <summary>
@@ -544,15 +555,5 @@ public static class CoordinateUtil
     {
         if (!IsValid(coordinate))
             throw new ArgumentOutOfRangeException(parameterName, "Coordinate must be finite and within WGS84 bounds.");
-    }
-
-    private static double NormalizeDegrees(double degrees)
-    {
-        degrees %= 360D;
-
-        if (degrees < 0D)
-            degrees += 360D;
-
-        return degrees;
     }
 }

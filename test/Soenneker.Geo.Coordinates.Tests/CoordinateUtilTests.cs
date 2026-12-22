@@ -8,6 +8,23 @@ namespace Soenneker.Geo.Coordinates.Tests;
 public sealed class CoordinateUtilTests : UnitTest
 {
     [Test]
+    public void NormalizeLongitude_should_preserve_rounding_at_wrap_boundaries()
+    {
+        foreach (double boundary in new[] { -double.MaxValue, -540D, -180D, 0D, 180D, 540D, double.MaxValue })
+        {
+            foreach (double longitude in new[] { Math.BitDecrement(boundary), boundary, Math.BitIncrement(boundary) })
+            {
+                if (!double.IsFinite(longitude))
+                    continue;
+
+                double expected = ((longitude + 180D) % 360D + 360D) % 360D - 180D;
+                double actual = CoordinateUtil.NormalizeLongitude(longitude);
+                BitConverter.DoubleToInt64Bits(actual).Should().Be(BitConverter.DoubleToInt64Bits(expected == -180D ? 180D : expected));
+            }
+        }
+    }
+
+    [Test]
     public void IsValid_should_validate_wgs84_bounds()
     {
         CoordinateUtil.IsValid(new Coordinate(90, 180)).Should().BeTrue();
